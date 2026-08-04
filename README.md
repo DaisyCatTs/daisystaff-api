@@ -13,7 +13,7 @@ not Bukkit, not Paper, not Sculk.
 repositories { maven("https://jitpack.io") }
 
 dependencies {
-    compileOnly("com.github.DaisyCatTs:daisystaff-api:1.0.0")
+    compileOnly("com.github.DaisyCatTs:daisystaff-api:1.1.0")
 }
 ```
 

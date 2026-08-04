@@ -39,9 +39,57 @@ public interface DaisyStaffApi {
     @DaisyStable
     public val identity: IdentityService
 
+    /**
+     * Who is hidden right now.
+     *
+     * Added in API 1.1. Guard on [apiVersion] before calling it if your plugin also supports 1.0.
+     */
+    @DaisyStable
+    public val vanish: VanishView
+
     /** The API version this server implements, for degrading gracefully against older releases. */
     @DaisyStable
     public val apiVersion: ApiVersion
+}
+
+/**
+ * Reading vanish state.
+ *
+ * This exists because of a leak DaisyStaff cannot close from the inside. A plugin that broadcasts
+ * "PlayerX joined!" on its own listener will announce a staff member who is invisible to everyone
+ * on the server, and no amount of interception on our side fixes that -- so the state is published
+ * instead, as cheaply as possible, and a plugin that wants to cooperate can.
+ *
+ * Every method reads memory and returns immediately, deliberately: a check that has to be made on
+ * every join and every chat line cannot be one an integrator is tempted to skip.
+ *
+ * Read-only on purpose. Vanishing somebody is a staff action with an audit trail behind it, not
+ * something another plugin should be able to do silently.
+ */
+@DaisyStable
+public interface VanishView {
+    /** Whether [uuid] is hidden from ordinary players. False for anyone offline. */
+    @DaisyStable
+    public fun isVanished(uuid: UUID): Boolean
+
+    /** Everyone hidden on this server right now. */
+    @DaisyStable
+    public fun vanished(): Set<UUID>
+
+    /**
+     * Whether [viewer] can currently see [subject].
+     *
+     * Not the same question as [isVanished]: staff holding `daisystaff.vanish.see` see each other,
+     * and a player always sees themselves. This is the one to ask before showing somebody a name.
+     *
+     * False if either player is offline, because the answer then depends on permissions that
+     * cannot be read without them.
+     */
+    @DaisyStable
+    public fun canSee(
+        viewer: UUID,
+        subject: UUID,
+    ): Boolean
 }
 
 /**
@@ -211,6 +259,6 @@ public data class ApiVersion(
 
     public companion object {
         @DaisyStable
-        public val CURRENT: ApiVersion = ApiVersion(1, 0, 0)
+        public val CURRENT: ApiVersion = ApiVersion(1, 1, 0)
     }
 }
